@@ -1,7 +1,14 @@
 import { Canvas } from "@react-three/fiber";
-import { OrbitControls, Stars, Html } from "@react-three/drei";
+import {
+  OrbitControls,
+  Stars,
+  Html,
+  Instances,
+  Instance,
+} from "@react-three/drei";
 import { useMemo, useState } from "react";
 import songs from "./my_refined_songs.json";
+import { Color, SRGBColorSpace } from "three";
 
 const GALAXY_SCALE = 20; // How wide is the universe?
 const STAR_SIZE = 0.1; // How big is one star?
@@ -62,8 +69,10 @@ function Galaxy({ setHoveredNode }) {
       // D. Color Logic
       // High Energy = Hot Pink (#ff0080)
       // Low Energy = Cool Blue (#00bfff)
-      // You can write a logic here to mix them later
-      const color = e > 0.5 ? "#ff0080" : "#00bfff";
+      // TODO: Write a logic here to mix them later
+      const color1 = new Color("#ff0080");
+      const color2 = new Color("#00bfff")
+      const color = new Color().lerpColors(color1, color2, e)
 
       return { ...song, position: [x, y, z], color };
     });
@@ -105,31 +114,23 @@ function Galaxy({ setHoveredNode }) {
       <OrbitControls enableZoom={true} autoRotate={false} />
 
       {/* --- THE ACTORS (Your Songs) --- */}
-      {starData.map((star) => (
-        <mesh
-          key={star.id}
-          position={star.position}
-          onPointerOver={(e) => handlePointerOver(e, star)}
-          onPointerOut={handlePointerOut}
-        >
-          {/* DECISION 1: SPHERE GEOMETRY 
-               Args: [radius, widthSegments, heightSegments]
-               Performance Tip: Keep segments LOW (16 or less) for 600 stars!
-            */}
-          <sphereGeometry args={[STAR_SIZE, 16, 16]} />
-
-          {/* DECISION 2: STANDARD MATERIAL
-               Emissive makes it "glow" even in shadow
-            */}
-          <meshStandardMaterial
+      <Instances limit={songs.length} range={1000}>
+        <sphereGeometry args={[STAR_SIZE, 16, 16]} />
+        <meshStandardMaterial
+          emissiveIntensity={0.3}
+          roughness={0.2}
+          metalness={0.2}
+        />
+        {starData.map((star) => (
+          <Instance
+            key={star.id}
             color={star.color}
-            emissive={star.color}
-            emissiveIntensity={0.3}
-            roughness={0.2}
-            metalness={0.2}
+            position={star.position}
+            onPointerOver={(e) => handlePointerOver(e, star)}
+            onPointerOut={handlePointerOut}
           />
-        </mesh>
-      ))}
+        ))}
+      </Instances>
     </>
   );
 }
